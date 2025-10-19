@@ -5,36 +5,30 @@ import (
 	"time"
 )
 
+const clear = "\033[2K\r"
+
 func main() {
-	// create a *time.Location one hour (3600 seconds) east of UTC.
-	var t time.Duration = time.Duration(time.Now().UnixNano())
-	fmt.Println(millisecondToHMSMS(t))
-	// fmt.Println(t2)))
+	start := time.Now()
+
+	ticker := time.NewTicker(time.Second / 60) // 60 updates per second
+	defer ticker.Stop()
+
+	for range ticker.C {
+		elapsed := time.Since(start)
+		h, m, s, ms := expandTime(elapsed)
+
+		// \r moves to line start, so no need for clear on every frame
+		fmt.Printf("\r%02d:%02d:%02d.%03d", h, m, s, ms)
+	}
 }
 
-type DisplayTime struct {
-	hours        int64
-	minutes      int64
-	seconds      int64
-	milliseconds int64
-}
-
-func (d *DisplayTime) String() string {
-	return fmt.Sprintf("%v: %v: %v: %v", d.hours, d.minutes, d.seconds, d.milliseconds)
-}
-
-// ms to hours, minutes, seconds, milliseconds
-func millisecondToHMSMS(nanoseconds time.Duration) *DisplayTime {
-	hours := int64(nanoseconds.Hours())
-	nanoseconds -= time.Duration(hours)
-	minutes := int64(nanoseconds.Minutes())
-	nanoseconds -= time.Duration(minutes)
-	seconds := int64(nanoseconds.Seconds())
-	nanoseconds -= time.Duration(seconds)
-	milliseconds := int64(nanoseconds.Milliseconds())
-	return &DisplayTime{
-		hours:        int64(hours),
-		minutes:      int64(minutes),
-		seconds:      int64(seconds),
-		milliseconds: (milliseconds)}
+func expandTime(d time.Duration) (int, int, int, int) {
+	h := int(d / time.Hour)
+	d %= time.Hour
+	m := int(d / time.Minute)
+	d %= time.Minute
+	s := int(d / time.Second)
+	d %= time.Second
+	ms := int(d / time.Millisecond)
+	return h, m, s, ms
 }
